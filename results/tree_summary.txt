@@ -1,0 +1,37 @@
+if reading score <= 62.50:
+  if math score <= 57.50:
+    if writing score <= 67.50:
+      Leaf -> class 0
+    else:
+      Leaf -> class 1
+  else:
+    if writing score <= 57.50:
+      if math score <= 65.50:
+        Leaf -> class 0
+      else:
+        if reading score <= 59.50:
+          Leaf -> class 0
+        else:
+          Leaf -> class 1
+    else:
+      if math score <= 60.50:
+        if writing score <= 60.50:
+          Leaf -> class 0
+        else:
+          Leaf -> class 1
+      else:
+        Leaf -> class 1
+else:
+  if math score <= 52.50:
+    if writing score <= 69.50:
+      if math score <= 51.50:
+        Leaf -> class 0
+      else:
+        if race/ethnicity <= 0.50:
+          Leaf -> class 1
+        else:
+          Leaf -> class 0
+    else:
+      Leaf -> class 1
+  else:
+    Leaf -> class 1

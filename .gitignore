@@ -67,3 +67,18 @@ Temporary Items
 # .nfs files are created when an open file is removed but is still being accessed
 .nfs*
 
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+env/
+*.log
+
+# Jupyter Notebooks
+.ipynb_checkpoints
+
+# Project results (optional, but keep generated images out if preferred)
+# results/

@@ -55,6 +55,13 @@ def majority_baseline(y_train, y_test):
     return float(np.mean(preds == y_test)), majority
 
 
+def random_guessing_baseline(y_train, y_test, random_state=42):
+    counts = pd.Series(y_train).value_counts(normalize=True)
+    rng = np.random.RandomState(random_state)
+    preds = rng.choice(counts.index, size=len(y_test), p=counts.values)
+    return float(np.mean(preds == y_test))
+
+
 def class_distribution_summary(y):
     counts = pd.Series(y).value_counts().sort_index()
     return counts.to_dict(), float(counts.max() / counts.sum())
@@ -68,6 +75,59 @@ def save_tree_visualization(model, feature_names, path='results/tree_visualizati
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
+
+
+def plot_decision_boundaries(model, X, y, feature_indices, feature_names, path='results/decision_boundaries.png'):
+    # Select two features for 2D plot
+    X_subset = X[:, feature_indices]
+
+    # Train a temporary model on just these two features for visualization
+    tmp_model = DecisionTreeClassifier(max_depth=3)
+    tmp_model.fit(X_subset, y)
+
+    x_min, x_max = X_subset[:, 0].min() - 5, X_subset[:, 0].max() + 5
+    y_min, y_max = X_subset[:, 1].min() - 5, X_subset[:, 1].max() + 5
+    xx, yy = np.meshgrid(np.arange(x_min, x_max, 1),
+                         np.arange(y_min, y_max, 1))
+
+    Z = tmp_model.predict(np.c_[xx.ravel(), yy.ravel()])
+    Z = Z.reshape(xx.shape)
+
+    plt.figure(figsize=(10, 6))
+    plt.contourf(xx, yy, Z, alpha=0.4, cmap='RdYlBu')
+    plt.scatter(X_subset[:, 0], X_subset[:, 1], c=y, s=20, edgecolor='k', cmap='RdYlBu')
+    plt.xlabel(feature_names[feature_indices[0]])
+    plt.ylabel(feature_names[feature_indices[1]])
+    plt.title('Decision Boundaries (2D Projection)')
+    plt.savefig(path)
+    plt.close()
+
+
+def experiment_max_depth(X_train, y_train, X_test, y_test, path='results/depth_comparison.png'):
+    depths = range(1, 11)
+    train_accs = []
+    test_accs = []
+
+    for d in depths:
+        m = DecisionTreeClassifier(max_depth=d)
+        m.fit(X_train, y_train)
+
+        train_acc = np.mean(m.predict(X_train) == y_train)
+        test_acc = np.mean(m.predict(X_test) == y_test)
+
+        train_accs.append(train_acc)
+        test_accs.append(test_acc)
+
+    plt.figure(figsize=(10, 6))
+    plt.plot(depths, train_accs, label='Train Accuracy', marker='o')
+    plt.plot(depths, test_accs, label='Test Accuracy', marker='s')
+    plt.xlabel('Max Depth')
+    plt.ylabel('Accuracy')
+    plt.title('Effect of Max Depth on Accuracy')
+    plt.legend()
+    plt.grid(True)
+    plt.savefig(path)
+    plt.close()
 
 
 if __name__ == '__main__':
@@ -89,6 +149,7 @@ if __name__ == '__main__':
     model.fit(X_train, y_train)
     accuracy, cm = evaluate_model(model, X_test, y_test)
     baseline_accuracy, majority = majority_baseline(y_train, y_test)
+    random_baseline_accuracy = random_guessing_baseline(y_train, y_test)
     class_counts, max_ratio = class_distribution_summary(y_train)
 
     with open('results/tree_summary.txt', 'w', encoding='utf-8') as f:
@@ -96,13 +157,22 @@ if __name__ == '__main__':
 
     save_tree_visualization(model, feature_names)
 
+    # Bonus: Decision Boundaries
+    math_idx = feature_names.index('math score')
+    reading_idx = feature_names.index('reading score')
+    plot_decision_boundaries(model, X_train, y_train, [math_idx, reading_idx], feature_names)
+
+    # Bonus: Depth Experiment
+    experiment_max_depth(X_train, y_train, X_test, y_test)
+
     print('Train size:', len(train_df))
     print('Test size:', len(test_df))
     print('Class distribution (train):', class_counts)
     print('Entropy(train):', round(entropy(y_train), 4))
     print('Gini(train):', round(gini(y_train), 4))
     print('Model accuracy:', round(accuracy, 4))
-    print('Baseline accuracy:', round(baseline_accuracy, 4))
+    print('Baseline (Majority Class) accuracy:', round(baseline_accuracy, 4))
+    print('Baseline (Random Guessing) accuracy:', round(random_baseline_accuracy, 4))
     print('Baseline majority class:', majority)
     print('Class imbalance ratio:', round(max_ratio, 4))
     print('Confusion matrix:\n', cm)

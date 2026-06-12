@@ -92,3 +92,51 @@ class DecisionTreeClassifier:
         self._describe_node(node.left, depth + 1, lines, feature_names)
         lines.append(f"{indent}else:")
         self._describe_node(node.right, depth + 1, lines, feature_names)
+
+
+if __name__ == "__main__":
+    import argparse
+    import pandas as pd
+
+    parser = argparse.ArgumentParser(description="Decision Tree Classifier CLI")
+    parser.add_argument("--train", type=str, required=True, help="Path to the training CSV file")
+    parser.add_argument("--max_depth", type=int, default=5, help="Maximum depth of the tree")
+    args = parser.parse_args()
+
+    # Minimal preprocessing for CLI usage
+    df = pd.read_csv(args.train)
+
+    # Target construction
+    df['final_grade'] = ((df['math score'] + df['reading score'] + df['writing score']) / 3 > 60).astype(int)
+
+    # Categorical encoding
+    categorical = ['gender', 'race/ethnicity', 'parental level of education', 'lunch', 'test preparation course']
+    for col in categorical:
+        unique = sorted(df[col].unique())
+        mapping = {val: i for i, val in enumerate(unique)}
+        df[col] = df[col].map(mapping)
+
+    feature_names = [c for c in df.columns if c != 'final_grade']
+    X = df[feature_names].to_numpy(dtype=float)
+    y = df['final_grade'].to_numpy(dtype=int)
+
+    # Simple 80/20 split for demo purposes in CLI
+    split_idx = int(len(df) * 0.8)
+    # Using fixed seed for reproducibility as per requirements
+    indices = np.arange(len(df))
+    np.random.seed(42)
+    np.random.shuffle(indices)
+
+    train_idx = indices[:split_idx]
+    test_idx = indices[split_idx:]
+
+    X_train, X_test = X[train_idx], X[test_idx]
+    y_train, y_test = y[train_idx], y[test_idx]
+
+    model = DecisionTreeClassifier(max_depth=args.max_depth)
+    model.fit(X_train, y_train)
+
+    y_pred = model.predict(X_test)
+    accuracy = np.mean(y_pred == y_test)
+
+    print(f"Accuracy on test set: {accuracy * 100:.0f}%")

@@ -1,0 +1,4 @@
+model,accuracy
+decision_tree_depth_5,0.995
+majority_baseline,0.745
+random_baseline,0.56

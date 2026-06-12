@@ -24,6 +24,15 @@ $RECYCLE.BIN/
 # Windows shortcuts
 *.lnk
 
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Notebook execution scratch files
+*.executed.ipynb
+
 # ---> macOS
 # General
 .DS_Store
@@ -66,4 +75,3 @@ Temporary Items
 
 # .nfs files are created when an open file is removed but is still being accessed
 .nfs*
-

@@ -27,7 +27,7 @@ else:
       if math score <= 51.50:
         Leaf -> class 0
       else:
-        if race/ethnicity <= 0.50:
+        if race/ethnicity == 1:
           Leaf -> class 1
         else:
           Leaf -> class 0

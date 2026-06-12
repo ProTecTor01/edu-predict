@@ -1,89 +1,149 @@
 # edu-predict
 
-Проект по построению интерпретируемой модели Decision Tree для прогнозирования успешности студентов по результатам экзаменов.
+Проект реализует интерпретируемый классификатор Decision Tree с нуля для прогноза результата студента: сдаст он экзамены или нет. Задача построена вокруг образовательной аналитики: модель должна быть не только точной, но и понятной для преподавателей и администраторов.
 
-## Что сделано
+Датасет: Students Performance in Exams с Kaggle  
+https://www.kaggle.com/datasets/spscientist/students-performance-in-exams
 
-- Загружается датасет `Students Performance in Exams`.
-- Формируется целевая переменная `final_grade`:
-  - `1` — средний балл по `math score`, `reading score`, `writing score` > 60
-  - `0` — иначе
-- Выполняется разделение на 80% train / 20% test с `random_state=42`.
-- Категориальные признаки кодируются вручную через label encoding.
-- Реализуется Decision Tree «с нуля» на основе entropy и information gain.
-- Сравнивается с простой baseline-моделью (самый частый класс).
-- Выполняется анализ распределения `final_grade` на предмет дисбаланса классов.
-- Генерируются текстовая и графическая визуализации дерева.
+## Цель
 
-## Цель проекта
+На основе демографических признаков, подготовки и экзаменационных баллов предсказать бинарную цель `final_grade`:
 
-Понять, как Decision Tree делает решения на основе данных, и как математические идеи — вероятность, энтропия, Gini, information gain — применяются в машинном обучении.
+```python
+final_grade = 1, если средний балл по math score, reading score, writing score > 60
+final_grade = 0, иначе
+```
+
+## Структура
+
+```text
+edu-predict/
+├── data/
+│   └── StudentsPerformance.csv
+├── model/
+│   └── decision_tree.py
+├── notebook/
+│   └── analysis.ipynb
+├── utils/
+│   ├── metrics.py
+│   └── preprocessing.py
+├── results/
+│   ├── tree_visualization.png
+│   ├── tree_summary.txt
+│   ├── baseline_comparison.csv
+│   ├── depth_comparison.csv
+│   ├── depth_comparison.png
+│   └── decision_boundary_math_reading.png
+├── analysis.py
+├── README.md
+└── requirements.txt
+```
 
 ## Математическая основа
 
-### 1. Энтропия
+### Энтропия
 
-Энтропия измеряет неопределённость набора данных:
+Энтропия измеряет неопределенность классов в узле:
 
-$$H(S) = -\sum p(x) \log_2 p(x)$$
+```text
+H(S) = -sum p(x) * log2(p(x))
+```
 
-Чем ближе распределение классов к «чистому» состоянию, тем ниже энтропия.
+Если в узле только один класс, энтропия равна `0`. Если классы смешаны примерно поровну, энтропия выше.
 
-### 2. Gini impurity
+### Gini impurity
 
-Gini показывает степень смешивания классов в узле:
+Gini impurity также измеряет нечистоту узла:
 
-$$Gini(S) = 1 - \sum p(x)^2$$
+```text
+Gini(S) = 1 - sum p(x)^2
+```
 
-### 3. Information gain
+В проекте Gini считается для анализа, а дерево выбирает split по entropy-based information gain.
 
-Используется для выбора лучшего разбиения:
+### Information gain
 
-$$IG(S, A) = H(S) - \sum \frac{|S_v|}{|S|} H(S_v)$$
+Information gain показывает, насколько split уменьшает неопределенность:
 
-Чем больше прирост информации, тем лучше признак и порог разделяют данные.
+```text
+IG(S, A) = H(S) - sum (|S_v| / |S|) * H(S_v)
+```
+
+На каждом узле перебираются признаки и возможные split-кандидаты. Выбирается тот split, у которого максимальный information gain.
 
 ## Комбинаторика и сложность
 
-При построении дерева на каждом узле:
+На каждом split дерево рассматривает все доступные признаки, кроме целевого `final_grade`. В этом датасете после создания цели используется `8` признаков:
 
-- число рассмотренных признаков равно количеству колонок в наборе данных;
-- для каждого численного признака рассматриваются кандидаты-пороги между соседними уникальными значениями;
-- число возможных бинарных разбиений для одного признака равно примерно `m - 1`, где `m` — число уникальных значений.
+- `5` категориальных признаков: `gender`, `race/ethnicity`, `parental level of education`, `lunch`, `test preparation course`
+- `3` числовых признака: `math score`, `reading score`, `writing score`
 
-Если у нас есть `F` признаков и для каждого из них `T_i` возможных порогов, то оценка сложности на одном узле примерно:
+Для числового признака с `m` уникальными значениями рассматривается до `m - 1` порогов между соседними значениями.
 
-$$O\left(\sum_i T_i \cdot N\right)$$
+Для категориального признака с `k` категориями в этой реализации рассматриваются binary one-vs-rest splits:
 
-где `N` — число объектов в узле.
-
-## Структура репозитория
-
-- `data/StudentsPerformance.csv` — исходный датасет Kaggle
-- `model/decision_tree.py` — реализация Decision Tree с нуля
-- `utils/metrics.py` — функции entropy, Gini и information gain
-- `analysis.py` — обучение, оценка качества и генерация визуализации
-- `notebook/analysis.ipynb` — интерактивный ноутбук для EDA и демонстрации
-- `results/` — текстовое описание дерева и PNG-визуализация
-- `README.md` — цель проекта, математика, запуск и структура
-
-## Установка и запуск (Windows / macOS / Linux)
-
-Ниже — пошаговый способ запустить проект на любой из поддерживаемых платформ.
-
-### 1. Клонировать репозиторий
-
-```bash
-git clone <URL_репозитория>
-cd edu-predict
+```text
+feature == category
+feature != category
 ```
 
-### 2. Создать виртуальное окружение
+То есть проверяется до `k` вариантов. Если рассматривать все возможные бинарные разбиения множества категорий, их число равно:
 
-Windows (PowerShell):
+```text
+2^(k - 1) - 1
+```
+
+Оценка сложности поиска лучшего split в одном узле:
+
+```text
+O(N * sum(T_i))
+```
+
+где `N` - число строк в узле, а `T_i` - число split-кандидатов для i-го признака.
+
+## Preprocessing
+
+Пайплайн сделан так, чтобы не было data leakage:
+
+1. Загружается `StudentsPerformance.csv`.
+2. Создается `final_grade`.
+3. Данные делятся на `80% train / 20% test` с `random_state=42`.
+4. Label encoding обучается только на train.
+5. Те же mappings применяются к test.
+
+Категориальные признаки кодируются числами `0, 1, 2, ...`, но внутри дерева они обрабатываются как категории через split `==`, а не как обычные ordered-числа.
+
+## Реализация Decision Tree
+
+Файл [model/decision_tree.py](model/decision_tree.py) содержит:
+
+- `Node` для хранения split-признака, threshold/category, дочерних узлов и leaf-класса.
+- `DecisionTreeClassifier` без scikit-learn.
+- Рекурсивное построение дерева по maximum information gain.
+- Stopping criteria:
+  - чистый узел;
+  - достижение `max_depth`;
+  - меньше `min_samples_split` объектов;
+  - отсутствие полезного information gain.
+- Поддержку numerical и categorical splits.
+- CLI-запуск для аудитора.
+
+Метрики `entropy`, `gini`, `information_gain` находятся в [utils/metrics.py](utils/metrics.py).
+
+## Установка
+
+Windows PowerShell:
 
 ```powershell
 python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+Если PowerShell блокирует активацию:
+
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
 .\.venv\Scripts\Activate.ps1
 ```
 
@@ -92,45 +152,66 @@ macOS / Linux:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-```
-
-### 3. Установить зависимости
-
-```bash
 pip install -r requirements.txt
 ```
 
-### 4. Запустить проект
+## Запуск
+
+Основной анализ, оценка и генерация результатов:
 
 ```bash
 python analysis.py
 ```
 
-Если используется Python 3 на macOS/Linux, можно также:
+Команда из audit-листа:
 
 ```bash
-python3 analysis.py
+python model/decision_tree.py --train data/StudentsPerformance.csv --max_depth 5
 ```
 
-### 5. Что ожидается в результате
+Ожидаемый результат: accuracy выше baseline и выше 75%.
 
-- будет создана папка `results/`;
-- в ней появятся:
-  - `tree_summary.txt` — текстовое описание дерева;
-  - `tree_visualization.png` — графическая визуализация дерева.
+## Результаты
 
-### 6. Проверка работы
+После запуска `python analysis.py` создаются:
 
-Для аудиторов достаточно выполнить команды из пунктов 2–4. Если запуск завершился без ошибок и в `results/` появились файлы, проект считается запущенным корректно.
+- `results/tree_summary.txt` - текстовые правила дерева.
+- `results/tree_visualization.png` - графическая визуализация дерева.
+- `results/baseline_comparison.csv` - сравнение Decision Tree, majority baseline и random baseline.
+- `results/depth_comparison.csv` и `results/depth_comparison.png` - качество при разных `max_depth`.
+- `results/decision_boundary_math_reading.png` - bonus-график decision boundary в 2D-проекции `math score` vs `reading score`.
 
-> Проект использует только стандартные библиотеки Python и зависимости из `requirements.txt`, поэтому он должен работать одинаково на Windows, macOS и Linux.
+Пример результата на test split:
 
-## Ожидаемый результат
+```text
+Model accuracy: около 0.99
+Majority baseline accuracy: около 0.75
+Random baseline accuracy: около 0.60
+```
 
-Модель должна показать точность выше baseline и быть интерпретируемой: по текстовому описанию дерева можно понять, по какому признаку и при каком пороге принимается решение.
+## Бонусы
 
-## Источник данных
+В проект добавлены bonus-пункты:
 
-Датасет взят с Kaggle:
-https://www.kaggle.com/datasets/spscientist/students-performance-in-exams
+- 2D decision boundary по `math score` и `reading score`.
+- Экспорт дерева в PNG.
+- Эксперимент с разными глубинами дерева.
+- Сравнение с majority baseline и random baseline.
 
+## Ноутбук
+
+[notebook/analysis.ipynb](notebook/analysis.ipynb) показывает EDA, распределение классов, обучение модели, оценку accuracy, confusion matrix и интерпретацию результатов.
+
+## Почему модель интерпретируемая
+
+Decision Tree принимает решение через последовательность правил вида:
+
+```text
+if reading score <= 62.50:
+  if math score <= 57.50:
+    Leaf -> class 0
+else:
+  Leaf -> class 1
+```
+
+Такие правила можно читать напрямую, поэтому модель прозрачнее black-box подходов.
